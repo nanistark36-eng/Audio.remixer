@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAAKA × DC — Remix Studio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --gold: #c9a84c;
+    --gold2: #f0d080;
+    --red: #c0392b;
+    --deep: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --text: #e8e0d0;
+    --muted: #666;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  header {
+    position: relative;
+    padding: 40px 32px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+  }
+
+  .title-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 8vw, 80px);
+    letter-spacing: 4px;
+    line-height: 0.9;
+    background: linear-gradient(135deg, var(--gold2) 0%, var(--gold) 50%, #8a6020 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .title-block .sub {
+    font-size: 10px;
+    letter-spacing: 6px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .header-badge {
+    background: var(--red);
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    margin-bottom: 8px;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 5px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Upload Zone */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 36px;
+  }
+
+  .upload-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--gold);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .upload-card:hover, .upload-card.active {
+    border-color: var(--gold);
+    background: #161410;
+  }
+  .upload-card:hover::before, .upload-card.active::before {
+    opacity: 1;
+  }
+
+  .upload-card input[type="file"] {
+    display: none;
+  }
+
+  .upload-card .track-id {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .upload-card .track-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .upload-card .track-meta {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+  }
+
+  .upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .upload-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .file-status {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-top: 10px;
+    min-height: 14px;
+  }
+  .file-status.loaded { color: #5a9a5a; }
+
+  /* Waveform */
+  .waveform-container {
+    margin-top: 14px;
+    height: 48px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .waveform-canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Timeline */
+  .timeline-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 36px;
+  }
+
+  .timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .timeline-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+  }
+
+  .segment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .segment {
+    display: grid;
+    grid-template-columns: 28px 180px 80px 80px 80px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .segment:hover { border-color: #333; }
+  .segment.dragging { opacity: 0.5; border-color: var(--gold); }
+  .segment.drop-target { border-color: var(--gold); background: #1a1600; }
+
+  .seg-handle {
+    cursor: grab;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .seg-source-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-raaga { background: var(--gold); }
+  .dot-makeway { background: var(--red); }
+  .dot-swara { background: #5a9a8a; }
+  .dot-mixed { background: #8a5a9a; }
+
+  .seg-name {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seg-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 2px;
+    width: 100%;
+    text-align: center;
+  }
+  .seg-input:focus { outline: none; border-color: var(--gold); }
+
+  .seg-label {
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-align: center;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .seg-input-group { text-align: center; }
+
+  .seg-options {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .fx-tag {
+    font-size: 8px;
+    letter-spacing: 1px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .fx-tag.reverb { border-color: #5a7a9a; color: #5a7a9a; }
+  .fx-tag.reverb.on { background: #5a7a9a22; color: #8ab0d0; }
+  .fx-tag.slow { border-color: #9a7a5a; color: #9a7a5a; }
+  .fx-tag.slow.on { background: #9a7a5a22; color: #d0aa80; }
+  .fx-tag.fade-in { border-color: #5a9a6a; color: #5a9a6a; }
+  .fx-tag.fade-in.on { background: #5a9a6a22; color: #80d0a0; }
+  .fx-tag.fade-out { border-color: #9a5a6a; color: #9a5a6a; }
+  .fx-tag.fade-out.on { background: #9a5a6a22; color: #d080a0; }
+
+  .vol-slider {
+    -webkit-appearance: none;
+    width: 70px;
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    outline: none;
+    cursor: pointer;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 10px;
+    background: var(--gold);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .seg-delete {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    transition: color 0.2s;
+    padding: 0 4px;
+  }
+  .seg-delete:hover { color: var(--red); }
+
+  /* Visual Timeline Bar */
+  .timeline-bar {
+    margin-top: 20px;
+    height: 32px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid var(--border);
+    position: relative;
+  }
+
+  .timeline-segment-bar {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7px;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.7);
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 1px solid rgba(0,0,0,0.3);
+    transition: flex 0.3s;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 3px;
+    padding: 10px 24px;
+    border: 1px solid;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    background: none;
+  }
+
+  .btn-primary {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .btn-primary:hover {
+    background: var(--gold);
+    color: var(--deep);
+  }
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .btn-secondary:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  .btn-danger {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .btn-danger:hover {
+    background: var(--red);
+    color: white;
+  }
+
+  .add-seg-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    background: none;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .add-seg-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Playback */
+  .playback-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 36px;
+  }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 2px;
+    height: 4px;
+    margin: 16px 0;
+    cursor: pointer;
+    position: relative;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.1s;
+    position: relative;
+  }
+  .progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: -4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--gold2);
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  .playback-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .time-display {
+    font-size: 24px;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 4px;
+    color: var(--gold);
+  }
+
+  .playback-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .play-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: none;
+    color: var(--gold);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .play-btn:hover {
+    background: var(--gold);
+    color: var(--deep);
+  }
+
+  .current-seg-display {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+  .current-seg-display span {
+    color: var(--gold);
+  }
+
+  /* Visualizer */
+  #visualizer {
+    width: 100%;
+    height: 80px;
+    border-radius: 2px;
+    background: var(--surface2);
+    margin-top: 12px;
+  }
+
+  /* Status */
+  .status-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0d0d0d;
+    border-top: 1px solid var(--border);
+    padding: 8px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    z-index: 100;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    margin-right: 8px;
+    transition: background 0.3s;
+  }
+  .status-dot.active { background: #5a9a5a; box-shadow: 0 0 6px #5a9a5a; }
+  .status-dot.processing { background: var(--gold); box-shadow: 0 0 6px var(--gold); animation: pulse 1s infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .export-section {
+    margin-bottom: 80px;
+  }
+
+  .master-vol {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+  .master-vol input {
+    -webkit-appearance: none;
+    width: 120px;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  .master-vol input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    background: var(--gold2);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .tooltip {
+    position: absolute;
+    background: #222;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 4px 8px;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--text);
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 50;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  @media (max-width: 700px) {
+    .upload-grid { grid-template-columns: 1fr; }
+    .segment { grid-template-columns: 28px 1fr 60px; grid-template-rows: auto auto; }
+    .seg-options { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <div class="header-badge">REMIX STUDIO</div>
+    <h1>RAAKA × DC</h1>
+    <div class="sub">Custom Audio Blend Engine — Web Audio API</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <div class="section-label">01 — Upload Tracks</div>
+  <div class="upload-grid">
+
+    <div class="upload-card" id="card-raaga" onclick="document.getElementById('file-raaga').click()">
+      <input type="file" id="file-raaga" accept="audio/*" onchange="loadTrack('raaga', this)">
+      <div class="track-id">TRACK A</div>
+      <div class="track-name">Raga of Revenge</div>
+      <div class="track-meta">DC · Anirudh Ravichander · 2026</div>
+      <button class="upload-btn" onclick="event.stopPropagation(); document.getElementById('file-raaga').click()">
+        ▲ Upload Audio
+      </button>
+      <div class="file-status" id="status-raaga">No file loaded</div>
+      <div class="waveform-container">
+        <canvas class="waveform-canvas" id="wave-raaga"></canvas>
+      </div>
+    </div>
+
+    <div class="upload-card" id="card-makeway" onclick="document.getElementById('file-makeway').click()">
+      <input type="file" id="file-makeway" accept="audio/*" onchange="loadTrack('makeway', this)">
+      <div class="track-id">TRACK B</div>
+      <div class="track-name">Make Way For The King</div>
+      <div class="track-meta">Raaka · Sai Abhyankkar · Slow Reverb Ver.</div>
+      <button class="upload-btn" onclick="event.stopPropagation(); document.getElementById('file-makeway').click()">
+        ▲ Upload Audio
+      </button>
+      <div class="file-status" id="status-makeway">No file loaded</div>
+      <div class="waveform-container">
+        <canvas class="waveform-canvas" id="wave-makeway"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Timeline -->
+  <div class="section-label">02 — Remix Timeline</div>
+  <div class="timeline-section">
+    <div class="timeline-header">
+      <div class="timeline-title">Sequence Editor</div>
+      <button class="add-seg-btn" onclick="addSegment()">+ Add Segment</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 28px 180px 80px 80px 80px 1fr auto; gap:12px; padding: 0 14px; margin-bottom:8px;">
+      <div></div>
+      <div style="font-size:8px;letter-spacing:2px;color:var(--muted)">SEGMENT</div>
+      <div style="font-size:8px;letter-spacing:2px;color:var(--muted);text-align:center">SRC START</div>
+      <div style="font-size:8px;letter-spacing:2px;color:var(--muted);text-align:center">SRC END</div>
+      <div style="font-size:8px;letter-spacing:2px;color:var(--muted);text-align:center">VOL</div>
+      <div style="font-size:8px;letter-spacing:2px;color:var(--muted)">EFFECTS</div>
+      <div></div>
+    </div>
+
+    <div class="segment-list" id="segment-list"></div>
+
+    <div class="timeline-bar" id="timeline-bar"></div>
+  </div>
+
+  <!-- Playback -->
+  <div class="section-label">03 — Preview & Play</div>
+  <div class="playback-section">
+    <div class="playback-info">
+      <div>
+        <div class="time-display" id="time-display">00:00</div>
+        <div class="current-seg-display">Now playing: <span id="now-playing">—</span></div>
+      </div>
+      <div class="playback-controls">
+        <div class="master-vol">
+          MASTER VOL
+          <input type="range" min="0" max="1" step="0.01" value="0.85" id="master-vol" oninput="setMasterVol(this.value)">
+        </div>
+        <button class="play-btn" id="play-btn" onclick="togglePlay()">▶</button>
+        <button class="btn btn-secondary" onclick="stopPlayback()">■</button>
+      </div>
+    </div>
+    <div class="progress-bar-wrap" onclick="seekTo(event)">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+    <canvas id="visualizer"></canvas>
+  </div>
+
+  <!-- Export -->
+  <div class="section-label">04 — Export</div>
+  <div class="export-section">
+    <div class="controls">
+      <button class="btn btn-primary" onclick="buildAndExport()" id="export-btn">⬇ Export Remix as WAV</button>
+      <button class="btn btn-secondary" onclick="resetTimeline()">↺ Reset to Default Layout</button>
+    </div>
+    <div style="font-size:9px;color:var(--muted);letter-spacing:1px;line-height:1.8">
+      Export renders all segments in sequence with effects applied.<br>
+      Playback is a live preview — export produces the final WAV file.
+    </div>
+  </div>
+
+</main>
+
+<div class="status-bar">
+  <div><span class="status-dot" id="status-dot"></span><span id="status-text">READY — Upload both tracks to begin</span></div>
+  <div>RAAKA × DC REMIX STUDIO</div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+const masterGain = ctx.createGain();
+masterGain.gain.value = 0.85;
+masterGain.connect(ctx.destination);
+
+const analyser = ctx.createAnalyser();
+analyser.fftSize = 256;
+masterGain.connect(analyser);
+
+const tracks = { raaga: null, makeway: null };
+const trackBuffers = { raaga: null, makeway: null };
+
+let segments = [];
+let isPlaying = false;
+let activeNodes = [];
+let playStartTime = 0;
+let playOffset = 0;
+let animFrame = null;
+let totalDuration = 0;
+
+// ─── Default Remix Layout ─────────────────────────────────────────────────────
+function getDefaultSegments() {
+  return [
+    {
+      id: uid(), source: 'raaga', name: 'Raaga — Intro',
+      start: 0, end: 5.5, vol: 1.0,
+      reverb: false, slow: false, fadeIn: true, fadeOut: false,
+      color: '#c9a84c22', dotClass: 'dot-raaga'
+    },
+    {
+      id: uid(), source: 'makeway', name: '"Say My Name / Raaka"',
+      start: 14.0, end: 19.5, vol: 1.0,
+      reverb: true, slow: true, fadeIn: true, fadeOut: true,
+      color: '#c0392b22', dotClass: 'dot-makeway'
+    },
+    {
+      id: uid(), source: 'raaga', name: 'Raaga — Resumes',
+      start: 5.5, end: 22.0, vol: 1.0,
+      reverb: false, slow: false, fadeIn: false, fadeOut: false,
+      color: '#c9a84c22', dotClass: 'dot-raaga'
+    },
+    {
+      id: uid(), source: 'makeway', name: '"I\'m Making Ground Move"',
+      start: 26.5, end: 34.0, vol: 1.0,
+      reverb: true, slow: true, fadeIn: true, fadeOut: false,
+      color: '#c0392b22', dotClass: 'dot-makeway'
+    },
+    {
+      id: uid(), source: 'raaga', name: 'Sa Re Ga Ma (replaces chorus)',
+      start: 36.0, end: 42.0, vol: 1.1,
+      reverb: true, slow: false, fadeIn: false, fadeOut: false,
+      color: '#5a9a8a22', dotClass: 'dot-swara'
+    },
+    {
+      id: uid(), source: 'raaga', name: 'Ni Dha Ni — continuation',
+      start: 42.0, end: 47.0, vol: 1.0,
+      reverb: true, slow: false, fadeIn: false, fadeOut: false,
+      color: '#5a9a8a22', dotClass: 'dot-swara'
+    },
+    {
+      id: uid(), source: 'makeway', name: '"Make Way For The King" — Final',
+      start: 40.0, end: 52.0, vol: 1.0,
+      reverb: true, slow: false, fadeIn: false, fadeOut: true,
+      color: '#c0392b22', dotClass: 'dot-makeway'
+    },
+    {
+      id: uid(), source: 'mixed', name: 'Swaras + Make Way — Mixed',
+      start: 0, end: 0, vol: 1.0,
+      reverb: true, slow: false, fadeIn: false, fadeOut: true,
+      color: '#8a5a9a22', dotClass: 'dot-mixed',
+      isMixed: true,
+      mixA: { source: 'raaga', start: 44.0, end: 52.0 },
+      mixB: { source: 'makeway', start: 46.0, end: 52.0 }
+    },
+  ];
+}
+
+function uid() { return Math.random().toString(36).slice(2,8); }
+
+// ─── Track Loading ─────────────────────────────────────────────────────────────
+async function loadTrack(name, input) {
+  const file = input.files[0];
+  if (!file) return;
+  setStatus(`Loading ${name}...`, 'processing');
+  const arrayBuffer = await file.arrayBuffer();
+  try {
+    const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+    trackBuffers[name] = audioBuffer;
+    document.getElementById(`status-${name}`).textContent = `✓ ${file.name} (${audioBuffer.duration.toFixed(1)}s)`;
+    document.getElementById(`status-${name}`).className = 'file-status loaded';
+    document.getElementById(`card-${name}`).classList.add('active');
+    drawWaveform(name, audioBuffer);
+    setStatus(`${name} loaded — ${audioBuffer.duration.toFixed(1)}s`, 'active');
+    checkBothLoaded();
+  } catch(e) {
+    document.getElementById(`status-${name}`).textContent = 'Error decoding file';
+    setStatus('Error loading audio', '');
+  }
+}
+
+function checkBothLoaded() {
+  if (trackBuffers.raaga && trackBuffers.makeway) {
+    setStatus('Both tracks loaded — ready to remix', 'active');
+    document.getElementById('export-btn').disabled = false;
+  }
+}
+
+// ─── Waveform ─────────────────────────────────────────────────────────────────
+function drawWaveform(name, buffer) {
+  const canvas = document.getElementById(`wave-${name}`);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.offsetWidth * dpr;
+  canvas.height = canvas.offsetHeight * dpr;
+  const c = canvas.getContext('2d');
+  c.scale(dpr, dpr);
+  const w = canvas.offsetWidth, h = canvas.offsetHeight;
+  const data = buffer.getChannelData(0);
+  const step = Math.floor(data.length / w);
+  const color = name === 'raaga' ? '#c9a84c' : '#c0392b';
+  c.clearRect(0, 0, w, h);
+  c.strokeStyle = color;
+  c.lineWidth = 1;
+  c.globalAlpha = 0.7;
+  for (let i = 0; i < w; i++) {
+    let min = 1, max = -1;
+    for (let j = 0; j < step; j++) {
+      const d = data[i * step + j] || 0;
+      if (d < min) min = d;
+      if (d > max) max = d;
+    }
+    const y1 = (1 + min) / 2 * h;
+    const y2 = (1 + max) / 2 * h;
+    c.beginPath();
+    c.moveTo(i, y1);
+    c.lineTo(i, y2);
+    c.stroke();
+  }
+}
+
+// ─── Segment Rendering ────────────────────────────────────────────────────────
+function renderSegments() {
+  const list = document.getElementById('segment-list');
+  list.innerHTML = '';
+  segments.forEach((seg, i) => {
+    const div = document.createElement('div');
+    div.className = 'segment';
+    div.setAttribute('draggable', 'true');
+    div.dataset.index = i;
+
+    const fxTags = ['reverb','slow','fadeIn','fadeOut'].map(fx => {
+      const labels = { reverb: 'REVERB', slow: 'SLOW', fadeIn: 'FADE↑', fadeOut: 'FADE↓' };
+      const cls = { reverb: 'reverb', slow: 'slow', fadeIn: 'fade-in', fadeOut: 'fade-out' };
+      return `<span class="fx-tag ${cls[fx]} ${seg[fx]?'on':''}" onclick="toggleFx(${i},'${fx}')">${labels[fx]}</span>`;
+    }).join('');
+
+    const sourceOpts = ['raaga','makeway'].map(s =>
+      `<option value="${s}" ${seg.source===s?'selected':''}>${s==='raaga'?'Raaga (DC)':'Make Way (Raaka)'}</option>`
+    ).join('');
+
+    div.innerHTML = `
+      <div class="seg-handle">⣿</div>
+      <div class="seg-name">
+        <div class="seg-source-dot ${seg.dotClass}"></div>
+        <input class="seg-input" style="width:100%;text-align:left;" value="${seg.name}"
+          onchange="segments[${i}].name=this.value; updateTimeline()">
+      </div>
+      <div class="seg-input-group">
+        <span class="seg-label">SRC START</span>
+        <input class="seg-input" type="number" step="0.1" min="0" value="${seg.start.toFixed(1)}"
+          onchange="segments[${i}].start=parseFloat(this.value); updateTimeline()">
+      </div>
+      <div class="seg-input-group">
+        <span class="seg-label">SRC END</span>
+        <input class="seg-input" type="number" step="0.1" min="0" value="${seg.end.toFixed(1)}"
+          onchange="segments[${i}].end=parseFloat(this.value); updateTimeline()">
+      </div>
+      <div class="seg-input-group">
+        <span class="seg-label">VOL %</span>
+        <input class="seg-input" type="number" step="5" min="0" max="150" value="${Math.round(seg.vol*100)}"
+          onchange="segments[${i}].vol=parseInt(this.value)/100; updateTimeline()">
+      </div>
+      <div class="seg-options">${fxTags}
+        <select class="seg-input" style="width:120px" onchange="changeSource(${i},this.value)">${sourceOpts}</select>
+      </div>
+      <button class="seg-delete" onclick="removeSegment(${i})">✕</button>
+    `;
+
+    // Drag events
+    div.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', i); div.classList.add('dragging'); });
+    div.addEventListener('dragend', () => div.classList.remove('dragging'));
+    div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drop-target'); });
+    div.addEventListener('dragleave', () => div.classList.remove('drop-target'));
+    div.addEventListener('drop', e => {
+      e.preventDefault();
+      div.classList.remove('drop-target');
+      const from = parseInt(e.dataTransfer.getData('text/plain'));
+      const to = i;
+      if (from !== to) {
+        const moved = segments.splice(from, 1)[0];
+        segments.splice(to, 0, moved);
+        renderSegments();
+        updateTimeline();
+      }
+    });
+
+    list.appendChild(div);
+  });
+  updateTimeline();
+}
+
+function toggleFx(i, fx) {
+  segments[i][fx] = !segments[i][fx];
+  renderSegments();
+}
+
+function changeSource(i, val) {
+  segments[i].source = val;
+  const dotMap = { raaga: 'dot-raaga', makeway: 'dot-makeway' };
+  segments[i].dotClass = dotMap[val] || 'dot-mixed';
+  renderSegments();
+}
+
+function addSegment() {
+  segments.push({
+    id: uid(), source: 'raaga', name: 'New Segment',
+    start: 0, end: 10, vol: 1.0,
+    reverb: false, slow: false, fadeIn: false, fadeOut: false,
+    color: '#c9a84c22', dotClass: 'dot-raaga'
+  });
+  renderSegments();
+}
+
+function removeSegment(i) {
+  segments.splice(i, 1);
+  renderSegments();
+}
+
+function resetTimeline() {
+  segments = getDefaultSegments();
+  renderSegments();
+}
+
+// ─── Timeline Bar ─────────────────────────────────────────────────────────────
+function updateTimeline() {
+  const bar = document.getElementById('timeline-bar');
+  bar.innerHTML = '';
+  const total = segments.reduce((a, s) => a + (s.end - s.start), 0) || 1;
+  totalDuration = total;
+  const colors = { raaga: '#c9a84c', makeway: '#c0392b', mixed: '#8a5a9a' };
+  segments.forEach(seg => {
+    const dur = seg.end - seg.start;
+    const pct = (dur / total * 100).toFixed(2);
+    const col = colors[seg.source] || '#666';
+    const div = document.createElement('div');
+    div.className = 'timeline-segment-bar';
+    div.style.flex = pct;
+    div.style.background = col + '88';
+    div.style.minWidth = '2px';
+    div.textContent = dur > 2 ? seg.name.toUpperCase().slice(0,18) : '';
+    bar.appendChild(div);
+  });
+}
+
+// ─── Reverb ───────────────────────────────────────────────────────────────────
+async function makeReverb() {
+  const convolver = ctx.createConvolver();
+  const length = ctx.sampleRate * 2.5;
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const ch = impulse.getChannelData(c);
+    for (let i = 0; i < length; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.5);
+    }
+  }
+  convolver.buffer = impulse;
+  return convolver;
+}
+
+// ─── Playback ─────────────────────────────────────────────────────────────────
+async function togglePlay() {
+  if (ctx.state === 'suspended') await ctx.resume();
+  if (isPlaying) { pausePlayback(); return; }
+  playRemix(playOffset);
+}
+
+async function playRemix(startOffset = 0) {
+  stopNodes();
+  isPlaying = true;
+  document.getElementById('play-btn').textContent = '⏸';
+  setStatus('Playing remix...', 'active');
+
+  let t = ctx.currentTime + 0.05;
+  playStartTime = ctx.currentTime - startOffset;
+  let cursor = 0;
+
+  for (const seg of segments) {
+    const buf = trackBuffers[seg.source];
+    if (!buf) { cursor += (seg.end - seg.start); continue; }
+
+    if (cursor + (seg.end - seg.start) < startOffset) {
+      cursor += (seg.end - seg.start);
+      continue;
+    }
+
+    const segStart = Math.max(0, startOffset - cursor);
+    const dur = (seg.end - seg.start) - segStart;
+    if (dur <= 0) { cursor += (seg.end - seg.start); continue; }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buf;
+
+    // Slow effect
+    if (seg.slow) source.playbackRate.value = 0.75;
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = seg.vol;
+
+    // Fade in
+    if (seg.fadeIn) {
+      gainNode.gain.setValueAtTime(0, t);
+      gainNode.gain.linearRampToValueAtTime(seg.vol, t + Math.min(1.5, dur * 0.3));
+    }
+    // Fade out
+    if (seg.fadeOut) {
+      gainNode.gain.setValueAtTime(seg.vol, t + dur - Math.min(1.5, dur * 0.3));
+      gainNode.gain.linearRampToValueAtTime(0, t + dur);
+    }
+
+    if (seg.reverb) {
+      const rv = await makeReverb();
+      const wet = ctx.createGain(); wet.gain.value = 0.45;
+      const dry = ctx.createGain(); dry.gain.value = 0.65;
+      source.connect(rv); rv.connect(wet); wet.connect(gainNode);
+      source.connect(dry); dry.connect(gainNode);
+    } else {
+      source.connect(gainNode);
+    }
+    gainNode.connect(masterGain);
+
+    const srcOffset = seg.start + segStart;
+    source.start(t, Math.min(srcOffset, buf.duration - 0.01), Math.min(dur, buf.duration - srcOffset));
+    t += dur;
+    cursor += (seg.end - seg.start);
+
+    activeNodes.push(source);
+  }
+
+  totalDuration = t - ctx.currentTime - 0.05 + startOffset;
+
+  // End callback
+  if (activeNodes.length > 0) {
+    activeNodes[activeNodes.length - 1].onended = () => {
+      if (isPlaying) { isPlaying = false; playOffset = 0; document.getElementById('play-btn').textContent = '▶'; setStatus('Playback complete', 'active'); }
+    };
+  }
+
+  animateProgress();
+}
+
+function pausePlayback() {
+  playOffset = (ctx.currentTime - playStartTime);
+  stopNodes();
+  isPlaying = false;
+  document.getElementById('play-btn').textContent = '▶';
+  setStatus('Paused', '');
+  cancelAnimationFrame(animFrame);
+}
+
+function stopPlayback() {
+  stopNodes();
+  isPlaying = false;
+  playOffset = 0;
+  document.getElementById('play-btn').textContent = '▶';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('time-display').textContent = '00:00';
+  document.getElementById('now-playing').textContent = '—';
+  setStatus('Stopped', '');
+  cancelAnimationFrame(animFrame);
+}
+
+function stopNodes() {
+  activeNodes.forEach(n => { try { n.stop(); } catch(e){} });
+  activeNodes = [];
+}
+
+function seekTo(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  playOffset = pct * totalDuration;
+  if (isPlaying) playRemix(playOffset);
+  else {
+    const s = Math.floor(playOffset);
+    document.getElementById('time-display').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    document.getElementById('progress-fill').style.width = (pct * 100) + '%';
+  }
+}
+
+function setMasterVol(v) { masterGain.gain.value = parseFloat(v); }
+
+function animateProgress() {
+  const bufData = new Uint8Array(analyser.frequencyBinCount);
+  function frame() {
+    if (!isPlaying) return;
+    animFrame = requestAnimationFrame(frame);
+    const elapsed = ctx.currentTime - playStartTime;
+    const pct = Math.min(elapsed / totalDuration, 1);
+    document.getElementById('progress-fill').style.width = (pct * 100) + '%';
+    const s = Math.floor(elapsed);
+    document.getElementById('time-display').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+    // Which segment?
+    let cur = 0;
+    for (const seg of segments) {
+      cur += (seg.end - seg.start);
+      if (elapsed < cur) { document.getElementById('now-playing').textContent = seg.name; break; }
+    }
+
+    // Visualizer
+    analyser.getByteFrequencyData(bufData);
+    const canvas = document.getElementById('visualizer');
+    const c = canvas.getContext('2d');
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    const w = canvas.width, h = canvas.height;
+    const barW = w / bufData.length * 2.5;
+    c.clearRect(0,0,w,h);
+    for (let i = 0; i < bufData.length; i++) {
+      const bh = (bufData[i] / 255) * h;
+      const grad = c.createLinearGradient(0, h - bh, 0, h);
+      grad.addColorStop(0, '#f0d080');
+      grad.addColorStop(1, '#c9a84c44');
+      c.fillStyle = grad;
+      c.fillRect(i * barW * 1.1, h - bh, barW, bh);
+    }
+  }
+  frame();
+}
+
+// ─── Export ───────────────────────────────────────────────────────────────────
+async function buildAndExport() {
+  if (!trackBuffers.raaga && !trackBuffers.makeway) {
+    alert('Upload at least one track first.');
+    return;
+  }
+  setStatus('Rendering export...', 'processing');
+
+  const sampleRate = ctx.sampleRate;
+  const totalSamples = Math.ceil(segments.reduce((a, s) => {
+    const dur = (s.end - s.start);
+    return a + (s.slow ? dur / 0.75 : dur);
+  }, 0) * sampleRate);
+
+  const offCtx = new OfflineAudioContext(2, Math.max(totalSamples, 1), sampleRate);
+  const offMaster = offCtx.createGain();
+  offMaster.gain.value = 0.85;
+  offMaster.connect(offCtx.destination);
+
+  let t = 0;
+  for (const seg of segments) {
+    const buf = trackBuffers[seg.source];
+    if (!buf) continue;
+    const source = offCtx.createBufferSource();
+    source.buffer = buf;
+    if (seg.slow) source.playbackRate.value = 0.75;
+
+    const gainNode = offCtx.createGain();
+    gainNode.gain.value = Math.min(seg.vol, 1.5);
+    const dur = seg.end - seg.start;
+    if (seg.fadeIn) {
+      gainNode.gain.setValueAtTime(0, t);
+      gainNode.gain.linearRampToValueAtTime(seg.vol, t + Math.min(1.5, dur * 0.3));
+    }
+    if (seg.fadeOut) {
+      gainNode.gain.setValueAtTime(seg.vol, t + dur - Math.min(1.5, dur * 0.3));
+      gainNode.gain.linearRampToValueAtTime(0, t + dur);
+    }
+
+    if (seg.reverb) {
+      const length = sampleRate * 2.5;
+      const impulse = offCtx.createBuffer(2, length, sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const ch = impulse.getChannelData(c);
+        for (let i = 0; i < length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.5);
+      }
+      const conv = offCtx.createConvolver();
+      conv.buffer = impulse;
+      const wet = offCtx.createGain(); wet.gain.value = 0.45;
+      const dry = offCtx.createGain(); dry.gain.value = 0.65;
+      source.connect(conv); conv.connect(wet); wet.connect(gainNode);
+      source.connect(dry); dry.connect(gainNode);
+    } else {
+      source.connect(gainNode);
+    }
+    gainNode.connect(offMaster);
+
+    const srcOffset = Math.min(seg.start, buf.duration - 0.01);
+    const srcDur = Math.min(dur, buf.duration - srcOffset);
+    source.start(t, srcOffset, srcDur);
+    t += dur;
+  }
+
+  const rendered = await offCtx.startRendering();
+  const wav = audioBufferToWav(rendered);
+  const blob = new Blob([wav], { type: 'audio/wav' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'RAAKA_DC_Remix.wav';
+  a.click();
+  setStatus('Export complete — RAAKA_DC_Remix.wav', 'active');
+}
+
+function audioBufferToWav(buffer) {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const numSamples = buffer.length;
+  const dataLen = numSamples * numChannels * 2;
+  const out = new ArrayBuffer(44 + dataLen);
+  const view = new DataView(out);
+  const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataLen, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true);
+  view.setUint16(32, numChannels * 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataLen, true);
+  let offset = 44;
+  for (let i = 0; i < numSamples; i++) {
+    for (let c = 0; c < numChannels; c++) {
+      const s = Math.max(-1, Math.min(1, buffer.getChannelData(c)[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      offset += 2;
+    }
+  }
+  return out;
+}
+
+// ─── Status ───────────────────────────────────────────────────────────────────
+function setStatus(msg, state) {
+  document.getElementById('status-text').textContent = msg.toUpperCase();
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot' + (state ? ' ' + state : '');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+segments = getDefaultSegments();
+renderSegments();
+document.getElementById('export-btn').disabled = false;
+</script>
+</body>
+</html>
